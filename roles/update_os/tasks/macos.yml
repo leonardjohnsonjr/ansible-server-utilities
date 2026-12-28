@@ -1,0 +1,16 @@
+---
+- name: Install available macOS software updates
+  ansible.builtin.command: softwareupdate --install --all --agree-to-license
+  register: macos_update_result
+  changed_when: "'No updates are available' not in (macos_update_result.stdout + macos_update_result.stderr)"
+
+- name: Show update result
+  ansible.builtin.debug:
+    var: macos_update_result.stdout_lines
+
+- name: Reboot host if updates require it
+  ansible.builtin.reboot:
+    msg: "Rebooting after OS updates"
+  when:
+    - update_os_allow_reboot
+    - "'restart' in (macos_update_result.stdout + macos_update_result.stderr) | lower"

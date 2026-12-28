@@ -1,7 +1,8 @@
 ---
 - name: Update Debian-based OS
   ansible.builtin.apt:
-    update-cache: true
+    update_cache: true
+    cache_valid_time: 3600
     upgrade: safe
   register: apt_update_result
 
@@ -12,4 +13,19 @@
 
 - name: Show update result
   ansible.builtin.debug:
-    var: apt_update_result.stdout_lines
+    msg: "{{ apt_update_result.stdout_lines | default(['No packages upgraded']) }}"
+
+- name: Check whether a reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: apt_reboot_required
+
+- name: Report pending reboot
+  ansible.builtin.debug:
+    msg: "Reboot required on {{ inventory_hostname }} (set update_os_allow_reboot=true to reboot automatically)"
+  when: apt_reboot_required.stat.exists and not update_os_allow_reboot
+
+- name: Reboot host if updates require it
+  ansible.builtin.reboot:
+    msg: "Rebooting after OS updates"
+  when: apt_reboot_required.stat.exists and update_os_allow_reboot

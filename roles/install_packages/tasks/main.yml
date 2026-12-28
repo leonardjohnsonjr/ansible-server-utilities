@@ -3,7 +3,7 @@
   ansible.builtin.include_tasks: "{{ update_os_task_file }}"
   vars:
     update_os_task_file: >-
-      {{ 'windows.yml' if ansible_os_family == 'Windows'
-         else 'macos.yml' if ansible_os_family == 'Darwin'
-         else 'linux.yml' if ansible_os_family == 'Debian'
-         else 'linux.yml' if ansible_os_family == 'RedHat' }}
+      {{ 'windows.yml' if ansible_facts.os_family == 'Windows'
+         else 'macos.yml' if ansible_facts.os_family == 'Darwin'
+         else 'linux.yml' if ansible_facts.os_family == 'Debian'
+         else 'linux.yml' if ansible_facts.os_family == 'RedHat' }}
