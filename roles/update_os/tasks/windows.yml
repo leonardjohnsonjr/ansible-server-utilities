@@ -1,10 +1,10 @@
 ---
 - name: Update Windows-based OS
-  ansible.builtin.win_updates:
+  ansible.windows.win_updates:
     category_names:
       - CriticalUpdates
       - SecurityUpdates
-      - UpdatesRollups
+      - UpdateRollups
       - DefinitionUpdates
       - DeveloperKits
       - FeaturePacks
@@ -15,9 +15,16 @@
 - name: Display update results
   ansible.builtin.debug:
     msg: "Categories: {{ item.value.categories | join(', ') }} Installed Update: {{ item.value.title }} ({{ item.value.kb | join(', ') }})"
-  loop: "{{ update_result.updates | dict2items }}"
-    
-- name: Reboot server is updates required a restart
-  ansible.builtin.win_reboot:
-    msg: "Updates installed. Rebooting the servers."
-  when: update_result.reboot_required
+  loop: "{{ update_result.updates | default({}) | dict2items }}"
+  loop_control:
+    label: "{{ item.value.title }}"
+
+- name: Report pending reboot
+  ansible.builtin.debug:
+    msg: "Reboot required on {{ inventory_hostname }} (set update_os_allow_reboot=true to reboot automatically)"
+  when: update_result.reboot_required and not update_os_allow_reboot
+
+- name: Reboot server if updates require a restart
+  ansible.windows.win_reboot:
+    msg: "Updates installed. Rebooting the server."
+  when: update_result.reboot_required and update_os_allow_reboot

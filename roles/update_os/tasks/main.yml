@@ -1,9 +1,17 @@
 ---
-- name: Dispath operating system update for host OS family
-  ansible.builtin.include_tasks: "{{ update_os_task_file }}"
+- name: Fail on unsupported OS family
+  ansible.builtin.assert:
+    that: ansible_facts.os_family in update_os_task_files
+    fail_msg: "update_os does not support OS family '{{ ansible_facts.os_family }}'"
+    quiet: true
   vars:
-    update_os_task_file: >-
-      {{ 'windows.yml' if ansible_os_family == 'Windows'
-         else 'macos.yml' if ansible_os_family == 'Darwin'
-         else 'debian.yml' if ansible_os_family == 'Debian'
-         else 'redhat.yml' if ansible_os_family == 'RedHat' }}
+    update_os_task_files: &update_os_task_files
+      Windows: windows.yml
+      Darwin: macos.yml
+      Debian: debian.yml
+      RedHat: redhat.yml
+
+- name: Dispatch operating system update for host OS family
+  ansible.builtin.include_tasks: "{{ update_os_task_files[ansible_facts.os_family] }}"
+  vars:
+    update_os_task_files: *update_os_task_files

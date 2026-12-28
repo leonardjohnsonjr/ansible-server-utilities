@@ -1,0 +1,5 @@
+---
+# Reboot hosts automatically when installed updates require it.
+# Leave false when the control node is also a managed host (e.g. optiplex5050),
+# otherwise the play reboots the machine running it.
+update_os_allow_reboot: false

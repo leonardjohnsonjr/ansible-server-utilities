@@ -1,5 +1,5 @@
 ---
-- name: Update ReadHat-based OS
+- name: Update RedHat-based OS
   ansible.builtin.dnf:
     name: "*"
     update_cache: true
@@ -9,4 +9,20 @@
 
 - name: Show update result
   ansible.builtin.debug:
-    var: dnf_update_result.stdout_lines
+    msg: "{{ dnf_update_result.results | default([]) or ['No packages upgraded'] }}"
+
+- name: Check whether a reboot is required
+  ansible.builtin.command: dnf needs-restarting -r
+  register: dnf_reboot_required
+  changed_when: false
+  failed_when: dnf_reboot_required.rc not in [0, 1]
+
+- name: Report pending reboot
+  ansible.builtin.debug:
+    msg: "Reboot required on {{ inventory_hostname }} (set update_os_allow_reboot=true to reboot automatically)"
+  when: dnf_reboot_required.rc == 1 and not update_os_allow_reboot
+
+- name: Reboot host if updates require it
+  ansible.builtin.reboot:
+    msg: "Rebooting after OS updates"
+  when: dnf_reboot_required.rc == 1 and update_os_allow_reboot
